@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>طلبات الدخان</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0f0d;
+            --bg-secondary: #131a16;
+            --bg-card: #1a2420;
+            --accent: #00d47e;
+            --accent-dark: #00a862;
+            --text-primary: #e8f5e9;
+            --text-secondary: #8fa89a;
+            --border: #2d3d35;
+            --danger: #ff6b6b;
+        }
+
+        * {
+            font-family: 'Tajawal', sans-serif;
+            box-sizing: border-box;
+        }
+
+        h1, h2, h3, .brand-title {
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .bg-pattern {
+            background-image: 
+                radial-gradient(ellipse at 20% 0%, rgba(0, 212, 126, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(0, 168, 98, 0.06) 0%, transparent 50%),
+                linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .product-item {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.25s ease;
+        }
+
+        .product-item:hover {
+            background: var(--bg-card);
+            border-color: rgba(0, 212, 126, 0.4);
+        }
+
+        .qty-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--accent);
+            border: none;
+            color: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-weight: 700;
+            font-size: 22px;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .qty-btn:hover {
+            transform: scale(1.12);
+            box-shadow: 0 4px 16px rgba(0, 212, 126, 0.5);
+        }
+
+        .qty-btn:active { transform: scale(0.92); }
+        .qty-btn.minus { background: var(--danger); }
+
+        .qty-display {
+            min-width: 55px;
+            text-align: center;
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 26px;
+            padding: 0 10px;
+        }
+
+        .cart-badge {
+            position: absolute;
+            top: -8px; left: -8px;
+            background: var(--accent);
+            color: var(--bg-primary);
+            font-size: 13px;
+            font-weight: 800;
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+            color: var(--bg-primary);
+            font-weight: 800;
+            padding: 18px 30px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-size: 17px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 212, 126, 0.45);
+        }
+
+        .btn-danger {
+            background: transparent;
+            color: var(--danger);
+            font-weight: 700;
+            padding: 16px 28px;
+            border-radius: 12px;
+            border: 2px solid var(--danger);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 15px;
+        }
+
+        .btn-danger:hover { background: var(--danger); color: white; }
+
+        .category-header {
+            background: linear-gradient(90deg, rgba(0, 212, 126, 0.18) 0%, transparent 100%);
+            border-right: 5px solid var(--accent);
+            padding: 14px 22px;
+            margin-bottom: 18px;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .cart-panel {
+            position: fixed;
+            top: 0; left: -460px;
+            width: 430px;
+            max-width: 95vw;
+            height: 100vh;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            z-index: 1000;
+            transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-panel.open { left: 0; }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(5px);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay.show { opacity: 1; pointer-events: auto; }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-25px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .search-input {
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 22px 18px 56px;
+            color: var(--text-primary);
+            width: 100%;
+            font-size: 17px;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 5px rgba(0, 212, 126, 0.18);
+        }
+
+        .scrollbar-thin::-webkit-scrollbar { width: 7px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: var(--bg-primary); }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+
+        .total-section {
+            background: linear-gradient(135deg, rgba(0, 212, 126, 0.15) 0%, rgba(0, 168, 98, 0.06) 100%);
+            border: 2px solid var(--accent);
+            border-radius: 14px;
+            padding: 24px;
+        }
+
+        @media (max-width: 640px) {
+            .product-item { flex-direction: column; gap: 14px; text-align: center; }
+            .qty-controls { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body class="bg-pattern">
+    <!-- Header -->
+    <header style="position: sticky; top: 0; z-index: 50; background: rgba(10, 15, 13, 0.97); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border);">
+        <div style="max-width: 1200px; margin: 0 auto; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <div style="width: 54px; height: 54px; border-radius: 16px; background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%); display: flex; align-items: center; justify-content: center;">
+                    <svg style="width: 30px; height: 30px; color: var(--bg-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 style="margin: 0; font-size: 24px; font-weight: 900;" class="brand-title">طلبات الدخان</h1>
+                    <p style="margin: 3px 0 0; font-size: 14px; color: var(--text-secondary);">سوبر ماركت عساف</p>
+                </div>
+            </div>
+
+            <button onclick="toggleCart()" style="position: relative; padding: 14px; border-radius: 14px; background: transparent; border: none; cursor: pointer;" onmouseover="this.style.background='var(--bg-card)'" onmouseout="this.style.background='transparent'">
+                <svg style="width: 28px; height: 28px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                <span id="cartBadge" class="cart-badge" style="display: none;">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main style="max-width: 1200px; margin: 0 auto; padding: 35px 20px 120px;">
+        <div style="position: relative; margin-bottom: 35px;">
+            <svg style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; color: var(--text-secondary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="ابحث عن نوع الدخان..." oninput="filterProducts()">
+        </div>
+
+        <div id="productsContainer"></div>
+    </main>
+
+    <!-- Overlay -->
+    <div id="overlay" class="overlay" onclick="toggleCart()"></div>
+
+    <!-- Cart Panel -->
+    <aside id="cartPanel" class="cart-panel scrollbar-thin">
+        <div style="padding: 26px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;">
+            <h2 style="margin: 0; font-size: 24px; font-weight: 900;" class="brand-title">السلة</h2>
+            <button onclick="toggleCart()" style="padding: 10px; border-radius: 10px; background: transparent; border: none; cursor: pointer; color: var(--text-secondary);">
+                <svg style="width: 26px; height: 26px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div id="cartItems" class="flex-1 overflow-y-auto scrollbar-thin" style="padding: 22px;"></div>
+
+        <div style="padding: 26px; border-top: 1px solid var(--border);">
+            <div class="total-section" style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="color: var(--text-secondary); font-size: 16px;">عدد الأصناف</span>
+                    <span id="totalItems" style="font-weight: 800; font-size: 18px;">0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 20px; font-weight: 800;">إجمالي الكمية</span>
+                    <span id="totalQty" style="font-size: 34px; font-weight: 900; color: var(--accent);">0</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 14px;">
+                <button onclick="clearCart()" class="btn-danger" style="flex: 1;">مسح الكل</button>
+                <button onclick="printOrder()" class="btn-primary" style="flex: 1.5;">
+                    <svg style="width: 22px; height: 22px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                    </svg>
+                    طباعة
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        // ===== DATA =====
+        const products = [
+            { category: "كينت", items: ["كينت ازرق", "كينت سلفر", "كينت ادفانس ازرق", "كينت ادفانس سلفر", "كينت ميكس"] },
+            { category: "مارلبورو", items: ["مارلبورو احمر", "مارلبورو ابيض", "مارلبورو سلفر", "مارلبورو تتشر", "مارلبورو ميكس"] },
+            { category: "ونستون", items: ["ونستون ابيض قصير", "ونستون ابيض طويل", "ونستون احمر", "ونستون سلفر", "ونستون اكس ياند", "ونستون كومباكت سلفر", "ونستون ون"] },
+            { category: "ميكادو", items: ["ميكادو ابيض", "ميكادو احمر"] },
+            { category: "اخرى", items: ["ابو مهند", "ابو يزن", "دفدوف ازرق", "GAmEL"] },
+            { category: "ال ام", items: ["ال ام ابيض قصير", "ال ام احمر قصير", "ال ام سلفر قصير", "ال ام لفت ازرق", "ال ام لفت احمر"] },
+            { category: "ال دي", items: ["ال دي ابيض", "ال دي احمر", "ال دي سلفر"] },
+            { category: "جولد كوست", items: ["جولد كوست ابيض قصير", "جولد كوست احمر قصير", "جولد كوست ابيض طويل", "جولد كوست احمر طويل"] },
+            { category: "اندرسون", items: ["اندرسون احمر طويل", "اندرسون سلفر طويل", "اندرسون سلفر قصير", "اندرسون ابيض طويل", "اندرسون احمر قصير", "اندرسون ابيض قصير"] },
+            { category: "بارلمنت", items: ["بارلمنت نايت ازرق", "بارلمنت اكو ازرق"] },
+            { category: "إلجنس", items: ["إلجنس ازرق", "إلجنس اخضر", "إلجنس سلفر"] },
+            { category: "دفدوف", items: ["دفدوف احمر"] },
+            { category: "يلاتينوم", items: ["يلاتينوم توت", "يلاتينوم مانجا", "يلاتينوم برتقال"] }
+        ];
+
+        let cart = {};
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCart();
+            renderProducts();
+        });
+
+        function renderProducts(filterText) {
+            filterText = filterText || '';
+            const container = document.getElementById('productsContainer');
+            container.innerHTML = '';
+
+            products.forEach(function(category) {
+                var filteredItems = category.items.filter(function(item) {
+                    return item.toLowerCase().indexOf(filterText.toLowerCase()) !== -1 ||
+                           category.category.toLowerCase().indexOf(filterText.toLowerCase()) !== -1;
+                });
+
+                if (filteredItems.length === 0) return;
+
+                var html = '<div class="category-section" style="margin-bottom: 36px;">';
+                html += '<div class="category-header"><h3 style="margin: 0; font-size: 20px; font-weight: 900;" class="brand-title">' + category.category + '</h3></div>';
+                html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px;">';
+
+                filteredItems.forEach(function(item) {
+                    var qty = cart[item] || 0;
+                    var hasItem = qty > 0 ? 'ring-2 ring-[var(--accent)]' : '';
+                    
+                    html += '<div class="product-item ' + hasItem + '">';
+                    html += '<span style="font-weight: 700; font-size: 16px;">' + item + '</span>';
+                    html += '<div class="qty-controls" style="display: flex; align-items: center; gap: 12px;">';
+                    html += '<button class="qty-btn minus" onclick="changeQuantity(\'' + item + '\', -1)" type="button">−</button>';
+                    html += '<span class="qty-display">' + qty + '</span>';
+                    html += '<button class="qty-btn" onclick="changeQuantity(\'' + item + '\', 1)" type="button">+</button>';
+                    html += '</div></div>';
+                });
+
+                html += '</div></div>';
+                container.innerHTML += html;
+            });
+
+            if (container.innerHTML === '') {
+                container.innerHTML = '<div class="card empty-state"><svg style="width: 70px; height: 70px; margin: 0 auto 20px; color: var(--border);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><p style="font-size: 20px; margin: 0;">لا توجد نتائج</p><p style="font-size: 15px; margin: 10px 0 0; color: var(--text-secondary);">جرب البحث بكلمة أخرى</p></div>';
+            }
+        }
+
+        function changeQuantity(item, change) {
+            var currentQty = cart[item] || 0;
+            var newQty = Math.max(0, currentQty + change);
+
+            if (newQty === 0) {
+                delete cart[item];
+            } else {
+                cart[item] = newQty;
+            }
+
+            saveCart();
+            renderProducts(document.getElementById('searchInput').value);
+            updateCartUI();
+        }
+
+        function filterProducts() {
+            renderProducts(document.getElementById('searchInput').value);
+        }
+
+        function saveCart() {
+            try { localStorage.setItem('smokeCart_v5', JSON.stringify(cart)); } catch(e) {}
+        }
+
+        function loadCart() {
+            try {
+                var saved = localStorage.getItem('smokeCart_v5');
+                if (saved) { cart = JSON.parse(saved); updateCartUI(); }
+            } catch(e) { cart = {}; }
+        }
+
+        function toggleCart() {
+            var panel = document.getElementById('cartPanel');
+            var overlay = document.getElementById('overlay');
+            
+            if (panel.classList.contains('open')) {
+                panel.classList.remove('open');
+                overlay.classList.remove('show');
+            } else {
+                panel.classList.add('open');
+                overlay.classList.add('show');
+            }
+        }
+
+        function updateCartUI() {
+            var cartItemsEl = document.getElementById('cartItems');
+            var badge = document.getElementById('cartBadge');
+            var totalItemsEl = document.getElementById('totalItems');
+            var totalQtyEl = document.getElementById('totalQty');
+
+            var entries = [];
+            for (var key in cart) {
+                if (cart.hasOwnProperty(key) && cart[key] > 0) {
+                    entries.push({name: key, qty: cart[key]});
+                }
+            }
+
+            var totalQty = 0;
+            for (var i = 0; i < entries.length; i++) { totalQty += entries[i].qty; }
+
+            if (entries.length > 0) {
+                badge.textContent = totalQty;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+
+            totalItemsEl.textContent = entries.length + ' صنف';
+            totalQtyEl.textContent = totalQty;
+
+            if (entries.length === 0) {
+                cartItemsEl.innerHTML = '<div class="empty-state"><svg style="width: 80px; height: 80px; margin: 0 auto 20px; color: var(--border);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg><p style="font-size: 20px; margin: 0;">السلة فارغة</p><p style="font-size: 15px; margin: 10px 0 0; color: var(--text-secondary);">أضف بعض المنتجات للبدء</p></div>';
+                return;
+            }
+
+            var html = '';
+            for (var j = 0; j < entries.length; j++) {
+                var entry = entries[j];
+                html += '<div class="cart-item">';
+                html += '<div style="flex: 1; margin-left: 18px;"><p style="margin: 0; font-weight: 700; font-size: 17px;">' + entry.name + '</p><p style="margin: 6px 0 0; font-size: 14px; color: var(--text-secondary);">' + entry.qty + ' كروز</p></div>';
+                html += '<div style="display: flex; align-items: center; gap: 10px;">';
+                html += '<button class="qty-btn minus" onclick="changeQuantity(\'' + entry.name + '\', -1)" style="width: 38px; height: 38px; font-size: 20px;" type="button">−</button>';
+                html += '<span style="min-width: 42px; text-align: center; font-weight: 800; font-size: 22px;">' + entry.qty + '</span>';
+                html += '<button class="qty-btn" onclick="changeQuantity(\'' + entry.name + '\', 1)" style="width: 38px; height: 38px; font-size: 20px;" type="button">+</button>';
+                html += '</div></div>';
+            }
+            cartItemsEl.innerHTML = html;
+        }
+
+        function clearCart() {
+            if (confirm('هل أنت متأكد من مسح جميع العناصر؟')) {
+                cart = {};
+                saveCart();
+                renderProducts(document.getElementById('searchInput').value);
+                updateCartUI();
+            }
+        }
+
+        // ===== PRINT ORDER - مع سوبر ماركت عساف =====
+        function printOrder() {
+            var entries = [];
+            for (var key in cart) {
+                if (cart.hasOwnProperty(key) && cart[key] > 0) {
+                    entries.push({name: key, qty: cart[key]});
+                }
+            }
+
+            if (entries.length === 0) {
+                alert('السلة فارغة! أضف بعض المنتجات أولاً.');
+                return;
+            }
+
+            var now = new Date();
+            var dateStr = now.toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
+            var timeStr = now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+
+            var totalQty = 0;
+            for (var i = 0; i < entries.length; i++) { totalQty += entries[i].qty; }
+
+            var tableRows = '';
+            for (var j = 0; j < entries.length; j++) {
+                tableRows += '<tr>';
+                tableRows += '<td style="padding: 18px 24px; border: 1px solid #333; text-align: center; font-size: 22px; font-weight: bold; color: #888;">' + (j + 1) + '</td>';
+                tableRows += '<td style="padding: 18px 24px; border: 1px solid #333; font-size: 24px; font-weight: bold;">' + entries[j].name + '</td>';
+                tableRows += '<td style="padding: 18px 24px; border: 1px solid #333; text-align: center; font-size: 28px; font-weight: 900; color: #00d47e;">' + entries[j].qty + '</td>';
+                tableRows += '</tr>';
+            }
+
+            // ===== الفاتورة مع اسم المتجر =====
+            var printContent = `
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>فاتورة - سوبر ماركت عساف</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #080808 !important;
+            color: #ffffff !important;
+            font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif !important;
+            padding: 35px !important;
+            direction: rtl !important;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            background: #111111 !important;
+            border-radius: 20px;
+            padding: 45px 50px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.85);
+            border: 1px solid #222;
+        }
+        
+        /* ===== اسم المتجر الرئيسي ===== */
+        .store-name {
+            text-align: center;
+            font-size: 52px !important;
+            font-weight: 900 !important;
+            color: #00d47e !important;
+            letter-spacing: 3px;
+            margin-bottom: 5px !important;
+            text-shadow: 0 0 30px rgba(0, 212, 126, 0.3);
+        }
+        
+        /* ===== عنوان الطلبية ===== */
+        .order-title {
+            text-align: center;
+            font-size: 36px !important;
+            font-weight: 800 !important;
+            color: #ffffff !important;
+            margin-bottom: 30px !important;
+            padding-bottom: 25px;
+            border-bottom: 4px solid #00d47e;
+        }
+        
+        /* ===== خط فاصل ===== */
+        .divider {
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #00d47e, transparent);
+            margin: 30px 0;
+        }
+        
+        table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            margin-bottom: 35px !important;
+        }
+        
+        thead tr { background: #00d47e !important; }
+        
+        th {
+            padding: 22px 24px !important;
+            text-align: right !important;
+            font-size: 26px !important;
+            font-weight: 900 !important;
+            color: #000 !important;
+            border: 2px solid #00b366 !important;
+        }
+        
+        th:first-child, td:first-child { text-align: center !important; }
+        th:last-child, td:last-child { text-align: center !important; }
+        
+        tbody tr:nth-child(even) { background: #151515 !important; }
+        tbody tr:nth-child(odd) { background: #1a1a1a !important; }
+        
+        td {
+            padding: 20px 24px !important;
+            border: 1px solid #2a2a2a !important;
+            font-size: 23px !important;
+            color: #eee !important;
+        }
+        
+        .total-box {
+            background: linear-gradient(135deg, #1a2f25 0%, #0d1a14 100%) !important;
+            border: 3px solid #00d47e !important;
+            border-radius: 16px;
+            padding: 32px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 35px 0;
+        }
+        
+        .total-label {
+            font-size: 30px !important;
+            font-weight: 700 !important;
+            color: #ccc !important;
+        }
+        
+        .total-value {
+            font-size: 48px !important;
+            font-weight: 900 !important;
+            color: #00d47e !important;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 45px;
+            padding-top: 30px;
+            border-top: 2px dashed #333;
+        }
+        
+        .footer-info {
+            font-size: 20px !important;
+            color: #666 !important;
+            margin-bottom: 12px;
+        }
+        
+        .footer-thanks {
+            font-size: 26px !important;
+            color: #00d47e !important;
+            font-weight: 700 !important;
+        }
+        
+        .store-brand {
+            text-align: center;
+            font-size: 18px !important;
+            color: #555 !important;
+            margin-top: 20px;
+        }
+        
+        @media print {
+            body { 
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                padding: 20px !important;
+            }
+            .container { 
+                box-shadow: none !important;
+                padding: 35px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <!-- ===== اسم السوبر ماركت ===== -->
+        <div class="store-name">سوبر ماركت عساف</div>
+        
+        <!-- ===== عنوان الطلبية ===== -->
+        <div class="order-title">طلبية دخان</div>
+        
+        <!-- جدول المنتجات -->
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>الصنف</th>
+                    <th>الكمية (كروز)</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${tableRows}
+            </tbody>
+        </table>
+        
+        <!-- الإجمالي -->
+        <div class="total-box">
+            <span class="total-label">إجمالي الكمية:</span>
+            <span class="total-value">${totalQty} كروز</span>
+        </div>
+        
+        <!-- التذييل -->
+        <div class="footer">
+            <p class="footer-info">التاريخ: ${dateStr} | الوقت: ${timeStr}</p>
+            <p class="footer-thanks">شكراً لتعاملكم معنا</p>
+            <p class="store-brand">سوبر ماركت عساف - خدمة على مدار الساعة</p>
+        </div>
+        
+    </div>
+    
+    <script>window.onload = function() { window.print(); }<\/script>
+</body>
+</html>`;
+
+            var printWindow = window.open('', '_blank');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                var panel = document.getElementById('cartPanel');
+                if (panel && panel.classList.contains('open')) { toggleCart(); }
+            }
+        });
+    </script>
+</body>
+</html>
